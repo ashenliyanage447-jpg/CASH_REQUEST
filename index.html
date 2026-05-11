@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>MI Cash Request Portal</title>
+        <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <div class="container">
+            <div class="portal-header">
+                <h2>MI Cash Delivery Request Portal</h2>
+                <div class="header-badge">PRO OPERATIONS PANEL</div>
+            </div>
+            <div class="design-toolbar">
+                <div>
+                    <label>Design Mode</label>
+                    <div class="design-pill-row">
+                        <button type="button" class="design-pill active" onclick="setThemeMode('light', this)">
+                            Light</button
+                        ><button type="button" class="design-pill" onclick="setThemeMode('dark', this)">Dark</button
+                        ><button type="button" class="design-pill" onclick="toggleCompactMode(this)">Compact</button>
+                    </div>
+                </div>
+                <div class="form-group" style="margin: 0">
+                    <label>Accent Color</label
+                    ><select id="accentPicker" onchange="setAccentColor(this.value)">
+                        <option value="#0056b3">Corporate Blue</option>
+                        <option value="#16a085">Emerald Green</option>
+                        <option value="#8e44ad">Royal Purple</option>
+                        <option value="#d35400">Delivery Orange</option>
+                        <option value="#2c3e50">Executive Navy</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin: 0">
+                    <label>Quick Focus</label
+                    ><select
+                        onchange="
+                            quickJump(this.value);
+                            this.value = '';
+                        "
+                    >
+                        <option value="">Select Section</option>
+                        <option value="requestSection">Request Entry</option>
+                        <option value="dashboardSection">Live Dashboard</option>
+                        <option value="analyticsSection">Analytics</option>
+                        <option value="receiptSection">Receipt Update</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin: 0">
+                    <label>UI Options</label
+                    ><select
+                        onchange="
+                            applyUiOption(this.value);
+                            this.value = '';
+                        "
+                    >
+                        <option value="">Choose Option</option>
+                        <option value="hideCharts">Hide Charts</option>
+                        <option value="showCharts">Show Charts</option>
+                        <option value="largeText">Large Text</option>
+                        <option value="normalText">Normal Text</option>
+                    </select>
+                </div>
+            </div>
+            <div class="summary-strip">
+                <div class="summary-chip">
+                    <div class="summary-icon">01</div>
+                    <div><strong>Create Request</strong><span>Generate letter and mail preview</span></div>
+                </div>
+                <div class="summary-chip">
+                    <div class="summary-icon">02</div>
+                    <div><strong>Save Backend</strong><span>Admin approved Google Sheet sync</span></div>
+                </div>
+                <div class="summary-chip">
+                    <div class="summary-icon">03</div>
+                    <div><strong>Track Receipts</strong><span>Day-end receipt update</span></div>
+                </div>
+                <div class="summary-chip">
+                    <div class="summary-icon">04</div>
+                    <div><strong>Reports</strong><span>Master and delivery cost exports</span></div>
+                </div>
+            </div>
+            <hr />
+            <div class="form-section" id="requestSection">
+                <div class="adjustment-panel">
+                    <div class="adj-box">
+                        <label>1. Top Space (CM): <span id="vGapValue">3.5</span></label
+                        ><input
+                            type="range"
+                            id="vGap"
+                            min="0"
+                            max="15"
+                            step="0.5"
+                            value="3.5"
+                            oninput="updateVGap(this.value)"
+                        />
+                    </div>
+                    <div class="adj-box">
+                        <label>2. Left Margin (CM): <span id="hGapValue">1.5</span></label
+                        ><input
+                            type="range"
+                            id="hGap"
+                            min="0"
+                            max="8"
+                            step="0.1"
+                            value="1.5"
+                            oninput="updateHGap(this.value)"
+                        />
+                    </div>
+                    <div class="adj-box">
+                        <label>3. Req No & Date Gap: <span id="headLineGapValue">4</span>px</label
+                        ><input
+                            type="range"
+                            id="headLineGap"
+                            min="0"
+                            max="50"
+                            step="1"
+                            value="4"
+                            oninput="updateHeadLineGap(this.value)"
+                        />
+                    </div>
+                    <div class="adj-box">
+                        <label>4. Above Contact Gap: <span id="locContactGapValue">4</span>px</label
+                        ><input
+                            type="range"
+                            id="locContactGap"
+                            min="0"
+                            max="80"
+                            step="1"
+                            value="4"
+                            oninput="updateLocContactGap(this.value)"
+                        />
+                    </div>
+                    <div class="adj-box">
+                        <label>5. Above Signature Gap: <span id="sigGapValue">90</span>px</label
+                        ><input
+                            type="range"
+                            id="sigGap"
+                            min="20"
+                            max="350"
+                            step="5"
+                            value="90"
+                            oninput="updateSigGap(this.value)"
+                        />
+                    </div>
+                    <div class="adj-box">
+                        <label>6. Bank Template:</label
+                        ><select
+                            id="bankSelector"
+                            onchange="
+                                updateBranchList();
+                                updateDeliveryStatusVisibility();
+                            "
+                        >
+                            <option value="HNB(SITREK)">HNB (Current A/C)</option>
+                            <option value="HNB(Savings A/C)">HNB (Savings A/C)</option>
+                            <option value="NTB(SITREK)">NTB_SITREK</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-inputs">
+                    <div class="form-group">
+                        <label>Request Number:</label><input type="text" id="reqNo" placeholder="MI/CASH/2026/XXX" />
+                    </div>
+                    <div class="form-group"><label>Letter Date:</label><input type="date" id="rDate" /></div>
+                    <div class="form-group"><label>Delivery Date:</label><input type="date" id="dDate" /></div>
+                    <div class="form-group">
+                        <label>Select MI Branch:</label
+                        ><select id="branchSelect">
+                            <option value="">-- Select Branch --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount Figures:</label
+                        ><input type="text" id="amtNum" oninput="handleAmountInput()" placeholder="e.g. 1,600,000" />
+                    </div>
+                    <div class="form-group">
+                        <label>Amount Words:</label><input type="text" id="amtWords" oninput="manualWordEdit()" />
+                    </div>
+                    <div class="form-group" id="deliveryStatusGroup">
+                        <label>Delivery Status:</label
+                        ><select id="deliveryStatus" onchange="updateDeliveryCostField()">
+                            <option value="">-- Select Status --</option>
+                            <option value="Same Day">Same Day</option>
+                            <option value="Following Day">Following Day</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="deliveryCostGroup">
+                        <label>Delivery Cost:</label><input type="text" id="deliveryCost" placeholder="Delivery Cost" />
+                    </div>
+                </div>
+                <div class="action-grid">
+                    <button class="btn-generate" onclick="generateLetter()">Generate Preview</button
+                    ><button class="btn-mail" onclick="generateMail()">Generate Mail</button
+                    ><button class="btn-report" onclick="sendToBackend()">Report (Save to Sheet)</button
+                    ><button class="btn-excel" onclick="exportFullBackendData(event)" style="background-color: #27ae60">
+                        Export Master Data (Full Backend)</button
+                    ><button
+                        class="btn-excel"
+                        onclick="exportDeliveryCostMonthEndReport()"
+                        style="background-color: #d35400"
+                    >
+                        Month-End Delivery Cost Report
+                    </button>
+                </div>
+            </div>
+            <div class="form-section" id="dashboardSection" style="border-left: 5px solid #8e44ad">
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 10px;
+                        gap: 10px;
+                    "
+                >
+                    <h3 style="margin: 0">Live Records Dashboard</h3>
+                    <button
+                        class="btn-report"
+                        onclick="fetchLiveDashboard()"
+                        style="width: auto; padding: 5px 15px; margin: 0; background-color: #34495e"
+                    >
+                        Refresh
+                    </button>
+                </div>
+                <div id="dbContainer" class="db-container" style="display: none">
+                    <table class="db-table">
+                        <thead>
+                            <tr>
+                                <th>Bank</th>
+                                <th>Req No</th>
+                                <th>Branch</th>
+                                <th>Amount</th>
+                                <th>Receipt No</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dbBody"></tbody>
+                    </table>
+                </div>
+                <p id="dbStatus" style="font-size: 11px; color: var(--muted); text-align: center; margin-top: 5px">
+                    Refresh to sync with Google Sheet.
+                </p>
+            </div>
+            <div class="form-section" id="analyticsSection" style="border-left: 5px solid #16a085">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                    <h3 style="margin: 0">Analytics Dashboard</h3>
+                    <button
+                        class="btn-report"
+                        onclick="loadAnalytics()"
+                        style="width: auto; padding: 5px 15px; margin: 0; background: #16a085"
+                    >
+                        Load Analytics
+                    </button>
+                </div>
+                <div
+                    style="
+                        display: grid;
+                        grid-template-columns: 1fr 1fr auto;
+                        gap: 10px;
+                        margin-top: 15px;
+                        margin-bottom: 15px;
+                    "
+                >
+                    <div class="form-group"><label>From Date</label><input type="date" id="fromDate" /></div>
+                    <div class="form-group"><label>To Date</label><input type="date" id="toDate" /></div>
+                    <div style="display: flex; align-items: end">
+                        <button class="btn-report" onclick="loadAnalytics()" style="background: #16a085; margin: 0">
+                            Apply Filter
+                        </button>
+                    </div>
+                </div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <h4>Total Requests</h4>
+                        <p id="kpiRequests">0</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h4>Total Amount</h4>
+                        <p id="kpiAmount">0</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h4>Pending</h4>
+                        <p id="kpiPending">0</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h4>Completed</h4>
+                        <p id="kpiCompleted">0</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h4>Pending Amount</h4>
+                        <p id="kpiPendingAmount">0</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h4>Average Request</h4>
+                        <p id="kpiAverage">0</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h4>Completion Rate</h4>
+                        <p id="kpiRate">0%</p>
+                    </div>
+                    <div class="kpi-card">
+                        <h4>Highest Request</h4>
+                        <p id="kpiHighest">0</p>
+                    </div>
+                </div>
+                <div class="chart-box"><canvas id="dailyChart"></canvas></div>
+                <div class="chart-box"><canvas id="bankChart"></canvas></div>
+                <div class="chart-box"><canvas id="branchChart"></canvas></div>
+                <div class="chart-box">
+                    <h4 style="margin-top: 0">Pending Receipt Follow-up List</h4>
+                    <div class="db-container" style="max-height: 220px">
+                        <table class="db-table">
+                            <thead>
+                                <tr>
+                                    <th>Req No</th>
+                                    <th>Bank</th>
+                                    <th>Branch</th>
+                                    <th>Delivery Date</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingAnalyticsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="analyticsContent" style="margin-top: 15px; font-size: 13px"><p style="color: #777">.</p></div>
+            </div>
+            <div
+                class="form-section"
+                id="receiptSection"
+                style="border-top: 5px solid #2c3e50; background: var(--card)"
+            >
+                <h3>Day-End: Update Receipt Details</h3>
+                <div class="grid-inputs" style="grid-template-columns: 1fr 1fr 1fr 1fr">
+                    <div class="form-group">
+                        <label>Select Bank/Method:</label
+                        ><select id="updateBank">
+                            <option value="HNB(SITREK)">HNB (Current A/C)</option>
+                            <option value="HNB(Savings A/C)">HNB (Savings A/C)</option>
+                            <option value="NTB(SITREK)">NTB_SITREK</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Find Request No:</label
+                        ><input type="text" id="updateReqNo" placeholder="MI/CASH/2026/XXX" />
+                    </div>
+                    <div class="form-group">
+                        <label>Receipt Number:</label><input type="text" id="updateReceiptNo" placeholder="REC-XXXX" />
+                    </div>
+                    <div class="form-group">
+                        <label>Receipted Date:</label><input type="date" id="updateReceiptDate" />
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 10px">
+                    <label>Receipted Account (Manual):</label
+                    ><input type="text" id="updateReceiptAcc" placeholder="e.g. HNB 127730" />
+                </div>
+                <button
+                    class="btn-generate"
+                    onclick="updateReceiptBackend()"
+                    style="background-color: #2c3e50; margin-top: 15px"
+                >
+                    Update Record
+                </button>
+            </div>
+            <div id="adminSection">
+                <h3 style="margin-top: 0; color: #8e44ad">Admin Approval Required</h3>
+                <div id="loginFields" class="admin-input-group">
+                    <input type="password" id="adminPass" placeholder="Enter Admin Password" /><button
+                        class="btn-generate"
+                        onclick="adminLogin()"
+                        style="width: 120px; margin-top: 0"
+                    >
+                        Login
+                    </button>
+                </div>
+                <div id="approvalArea" style="display: none">
+                    <p>Confirming Request: <strong id="pendingReqDisplay"></strong></p>
+                    <button
+                        class="btn-print"
+                        id="finalApproveBtn"
+                        onclick="approveRecord()"
+                        style="display: block; background: #28a745"
+                    >
+                        Confirm & Save
+                    </button>
+                </div>
+            </div>
+            <div id="mailOutput"></div>
+            <div id="letterOutput">
+                <div id="topSpacer" style="height: 3.5cm"></div>
+                <div id="alignmentWrapper">
+                    <div class="paragraph-gap">
+                        Request No: <span id="outReqNo"></span><br />
+                        <div id="headLineSpacer" style="height: 4px"></div>
+                        Date: <span id="outRDate"></span>
+                    </div>
+                    <p class="paragraph-gap" id="bankRecipient"></p>
+                    <p class="paragraph-gap">Dear Sir/Madam,</p>
+                    <div class="subject paragraph-gap">
+                        CASH DELIVERY REQUEST VALUE OF <span id="outAmtWords"></span> ONLY (<span id="outAmtNum"></span
+                        >/=) TO MI <span id="outBranch"></span> BRANCH THROUGH SITREK SECURE LOGISTICS ON
+                        <span id="outDDate"></span>.
+                    </div>
+                    <p class="paragraph-gap">
+                        To facilitate MI internal transactions, please make necessary arrangements to deliver cash
+                        <span id="outAmtWords2"></span> only (<span id="outAmtNum2"></span>/=) to MI
+                        <span id="outBranch2"></span> branch on <span id="outDDate2"></span> through Sitrek Secure
+                        Logistics.
+                    </p>
+                    <p class="paragraph-gap">
+                        Please deliver above mentioned cash amount to MI <span id="outBranch3"></span> branch cashier
+                        and debit the amount to our <span id="outBankName"></span> branch current account
+                        <strong>A/C <span id="outAccNo"></span></strong>.
+                    </p>
+                    <table class="denom-table">
+                        <tr>
+                            <td class="denom-header">Denomination</td>
+                            <td class="denom-header">No. of Notes</td>
+                            <td class="denom-header">Total Amount</td>
+                        </tr>
+                        <tr>
+                            <td>5,000/=</td>
+                            <td><span id="outCashCount"></span></td>
+                            <td><span id="outAmtNum3"></span>/=</td>
+                        </tr>
+                    </table>
+                    <p class="paragraph-gap">
+                        Mr. Wasantha - Appreciate your attention for this one time cash delivery request.
+                    </p>
+                    <div class="paragraph-gap">
+                        <strong>Location:</strong> Mercantile Investments and Finance PLC, <span id="outAddress"></span
+                        ><br />
+                        <div id="locContactSpacer" style="height: 4px"></div>
+                        <strong>Contact Person:</strong> Dhammika Thilakaratne (Senior Manager - Cash Operation) - 0712
+                        49 84 65
+                    </div>
+                    <div id="sigSpacer" style="height: 90px"></div>
+                    <div class="signature-section">
+                        <div><div class="sig-line">Director</div></div>
+                        <div><div class="sig-line">Authorize Officer</div></div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn-print" id="printBtn" onclick="window.print()">Print Letter</button>
+        </div>
+
+        <script src="script.js"></script>
+    </body>
+</html>
